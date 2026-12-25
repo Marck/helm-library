@@ -137,6 +137,24 @@ root-owned `config.xml` is one the app cannot rewrite.
 It is appended **last**, after the app's own init containers, so a restore step
 cannot put the old authentication mode back.
 
+## Container capabilities
+
+The linuxserver images start as root to apply `PUID`/`PGID`, so the app container
+drops `ALL` and adds back only what that root phase uses. The app itself runs with
+none. Every row is what broke, on all four apps, when that one was removed
+(sonarr 4.0.20, radarr 7.1.2, lidarr 3.1.6, prowlarr 3.2.1):
+
+| Added | Without it |
+|---|---|
+| `CHOWN` | cannot take over a `/config` owned by another uid; the app never answers |
+| `SETUID`, `SETGID` | cannot switch to `PUID`/`PGID`; the app never starts |
+| `KILL` | SIGTERM never reaches the app; every stop waits 30s and ends in SIGKILL |
+
+A new image release can change the answer, and no render shows it: run the image.
+The method is in helm-charts, `apps/README.md`, "Images that start as root". An app
+that needs another list sets `servarr.securityContext.capabilities.add` in its own
+values; that replaces the list, so name all of them.
+
 ## The decisions it carries
 
 | | |

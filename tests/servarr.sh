@@ -19,6 +19,9 @@
 #     while all three apps reported Available;
 #   * the mount must be subPath-scoped to the app's own directory, so one app
 #     cannot see another's downloads or the hand-added /manual tree.
+#   * the app container must keep exactly the capabilities a run proved it needs.
+#     Too many is silent; too few renders fine and then never starts, or (KILL)
+#     only shows as a 30s stop that ends in SIGKILL.
 set -eu
 
 DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
@@ -88,7 +91,8 @@ fi
 # as is (no nas.root needed for it).
 helm template sonarr "$CHART" -f "$CHART/ci/example-values.yaml" \
   --set app.domain=override.test --set app.nfsServer=198.51.100.7 \
-  --set app.configPath=/abs/cfg --set env.TZ=Europe/Paris > "$WORK/render-override.yaml"
+  --set app.configPath=/abs/cfg --set env.TZ=Europe/Paris \
+  --set 'securityContext.capabilities.add={CHOWN}' > "$WORK/render-override.yaml"
 
 uv run --quiet --with pyyaml python3 - "$WORK/render.yaml" "$WORK/render-downloads.yaml" "$CHART/values.yaml" "$CHART/ci/example-values.yaml" "$WORK/render-override.yaml" <<'PY'
 import sys, yaml
@@ -124,6 +128,16 @@ check(auth["securityContext"]["readOnlyRootFilesystem"] is True,
       "read-only root filesystem")
 check([m["mountPath"] for m in auth["volumeMounts"]] == ["/config"],
       "it mounts the config volume it edits")
+
+# ── Capabilities: the root phase keeps what it uses, nothing else has any ───
+caps = pod["containers"][0]["securityContext"]["capabilities"]
+check(caps["drop"] == ["ALL"], "the app container drops every capability")
+check(sorted(caps["add"]) == ["CHOWN", "KILL", "SETGID", "SETUID"],
+      "it adds back only the four its root phase was proven to need")
+check(pod["containers"][0]["securityContext"]["allowPrivilegeEscalation"] is False,
+      "allowPrivilegeEscalation stays false next to the capabilities")
+check(auth["securityContext"]["capabilities"] == {"drop": ["ALL"]},
+      "the auth init container inherits none of them")
 
 # One `app:` block is enough: everything else is derived.
 names = {k[1] for k in docs}
@@ -217,6 +231,9 @@ check(ovpv["server"] == "198.51.100.7", "app.nfsServer overrides global.cluster.
 check(ovpv["path"] == "/abs/cfg/sonarr", "an absolute app.configPath is used as is")
 ovenv = {e["name"]: e["value"] for e in ov[("Deployment", "sonarr-app")]["spec"]["template"]["spec"]["containers"][0]["env"]}
 check(ovenv.get("TZ") == "Europe/Paris", "an app's own env.TZ beats global.cluster.timezone")
+ovcaps = ov[("Deployment", "sonarr-app")]["spec"]["template"]["spec"]["containers"][0]["securityContext"]["capabilities"]
+check(ovcaps == {"drop": ["ALL"], "add": ["CHOWN"]},
+      "an app's own capabilities.add replaces the list, and ALL stays dropped")
 
 sys.exit(1 if fails else 0)
 PY

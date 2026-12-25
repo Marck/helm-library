@@ -85,10 +85,20 @@ revisionHistoryLimit: 5
 # Single writer on the RWO /config (SQLite) — recreate before starting anew.
 strategy: Recreate
 
-# linuxserver images start as root and drop to PUID/PGID, so the namespace runs
-# at the `baseline` Pod Security level, and the container context stays minimal.
+# linuxserver images start as root and drop to PUID/PGID, so runAsNonRoot is out
+# and the namespace runs at the `baseline` Pod Security level. The root phase
+# keeps only what it uses; the app itself runs with none. See the README,
+# "Container capabilities".
 securityContext:
   allowPrivilegeEscalation: false
+  capabilities:
+    drop:
+      - ALL
+    add:
+      - CHOWN   # hand /config to PUID:PGID
+      - SETUID  # drop to PUID
+      - SETGID  # drop to PGID
+      - KILL    # stop the app on SIGTERM, it runs as another uid
 
 # TZ is derived from global.cluster.timezone; an app's own env.TZ still wins.
 env: {}
