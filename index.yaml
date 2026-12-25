@@ -423,6 +423,20 @@ entries:
     version: 0.3.0
   servarr:
   - apiVersion: v2
+    created: "2026-12-25T07:06:42.764130538Z"
+    dependencies:
+    - name: common
+      repository: https://Marck.github.io/helm-library
+      version: 0.23.0
+    description: The shared chart behind Sonarr, Radarr, Lidarr and Prowlarr — one
+      implementation of the shape all four had a copy of
+    digest: f6926280d9093c76eb6c6cdcee67879d32c892737162e2e8ea2872ab0908f364
+    name: servarr
+    type: application
+    urls:
+    - servarr-0.7.0.tgz
+    version: 0.7.0
+  - apiVersion: v2
     created: "2026-10-20T08:55:47.391928108Z"
     dependencies:
     - name: common
@@ -534,4 +548,4 @@ entries:
     urls:
     - servarr-0.1.0.tgz
     version: 0.1.0
-generated: "2026-11-26T06:18:05.86144445Z"
+generated: "2026-12-25T07:06:42.764239681Z"
