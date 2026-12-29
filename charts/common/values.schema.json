@@ -9,6 +9,8 @@
     "ingress": {"type": "object"},
     "configmap": {"type": "object"},
     "sealedSecret": {"type": "object"},
+    "externalSecrets": {"type": "array"},
+    "externalSecretsAccount": {"type": "object"},
     "serviceAccount": {"type": "object"},
     "rbac": {"type": "object"},
     "persistence": {"type": "object"},

@@ -128,6 +128,11 @@ jobs:
       - name: a reseal rolls the pods that read the secret
         run: tests/sealed-secret-checksum.sh
 
+      # The value of an external secret is not in git, so nothing here can notice
+      # that it changed. Without the Reloader annotation the pods keep the old one.
+      - name: external secrets render, and restart the pods that read them
+        run: tests/external-secret.sh
+
       # Only the DaemonSet honoured `nodeSelector: {}` as "clear the chart-level
       # pin". The rest gated on truthiness, where an empty map is falsy, so a
       # component that asked to run anywhere stayed pinned to one node.

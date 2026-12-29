@@ -32,6 +32,9 @@ sealedSecret:
   namespace: ""
   templateData: {}
 
+# Secrets that the External Secrets Operator copies from a store (README: common.externalsecret)
+externalSecrets: []
+
 # Single persistence volume (backwards compatible)
 persistence:
   enabled: true
