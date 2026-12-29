@@ -26,7 +26,8 @@ Returns the value for pod annotations with configmap and secret checksums
 
   {{- /* Merge user-defined annotations if provided */ -}}
   {{- if $config.podAnnotations -}}
-    {{- $annotations = merge $config.podAnnotations $annotations -}}
+    {{- /* A copy, or what is set below would leak into the next component. */ -}}
+    {{- $annotations = merge (deepCopy $config.podAnnotations) $annotations -}}
   {{- end -}}
 
   {{- /* Add configMaps checksum */ -}}
@@ -147,6 +148,26 @@ Returns the value for pod annotations with configmap and secret checksums
   {{- end -}}
   {{- if $secretsFound -}}
     {{- $_ := set $annotations "checksum/secrets" (toYaml $secretsFound | sha256sum) -}}
+  {{- end -}}
+
+  {{- /* externalSecrets: the value is not in git, so no checksum can follow it. Name
+         the Secrets for Reloader instead, which restarts the pods after a change. */ -}}
+  {{- $externalEntries := list -}}
+  {{- range $list := list $root.Values.externalSecrets $config.externalSecrets -}}
+    {{- if kindIs "slice" $list -}}
+      {{- $externalEntries = concat $externalEntries $list -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $reload := list -}}
+  {{- range $secret := $externalEntries -}}
+    {{- $wanted := or (not (hasKey $secret "reload")) $secret.reload -}}
+    {{- $controllers := $secret.reloadControllers | default list -}}
+    {{- if and $secret.enabled $wanted (or (empty $controllers) (has $comp $controllers)) -}}
+      {{- $reload = append $reload ($secret.name | default (include "common.fullname" $root)) -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if and $reload (not (hasKey $annotations "secret.reloader.stakater.com/reload")) -}}
+    {{- $_ := set $annotations "secret.reloader.stakater.com/reload" ($reload | uniq | sortAlpha | join ",") -}}
   {{- end -}}
 
   {{- if not (empty $annotations) -}}

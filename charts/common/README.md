@@ -715,6 +715,46 @@ sealedSecrets:
 The chart's own `common.labels` and the sealing annotation are always emitted;
 an entry can add to them but cannot drop them or re-scope its own sealing.
 
+### `common.externalsecret`
+
+Parameters: `Root`, `Config` (optional). Since 0.24.0.
+
+Copies secrets from a store into the cluster with the [External Secrets Operator](https://external-secrets.io), and makes the pods that
+read them restart after a change. The copy stays when the store or the operator is down, so a pod can always start.
+
+```yaml
+externalSecrets:
+  - enabled: true
+    name: web-login               # the Secret, used like any other
+    path: logins/web/admin        # the entry in the store
+  - enabled: true
+    name: web-database
+    path: apps/web/database
+    keys:                         # key in the Secret: property in the store
+      DB_PASSWORD: password
+    reloadControllers: [server]   # only this component restarts
+```
+
+| Field | Default | Description |
+| --- | --- | --- |
+| `path` | required | the entry in the store |
+| `keys` | every property, under its own name | which properties to copy, and under which key |
+| `refreshInterval` | `1m` | how often to look for a change |
+| `store.kind`, `store.name` | `ClusterSecretStore`, `openbao` | where to look |
+| `type` | `Opaque` | type of the Secret |
+| `template.labels`, `.annotations`, `.data` | none | for the Secret. `data` builds values: `"{{ .username }}:{{ .password }}"` |
+| `reload` | `true` | `false` for a Secret that nothing reads at startup |
+| `reloadControllers` | every component | the components to restart |
+
+It also makes the ServiceAccount `openbao-reader`, without any rights in Kubernetes. The store uses it to see which namespace asks. When
+two charts share a namespace, set `externalSecretsAccount.create: false` in one of them.
+
+Needed in the cluster: the operator with the store, and [Reloader](https://github.com/stakater/Reloader) for the restarts. The helper puts
+`secret.reloader.stakater.com/reload` on the pods, because a checksum cannot follow a value that is not in git.
+
+**Removing** an entry or the app removes the copy. An entry deleted in the store leaves the copy. Deleting the CRDs of the operator deletes
+every copy.
+
 ### `common.configmap`
 
 Parameters: `Root`
