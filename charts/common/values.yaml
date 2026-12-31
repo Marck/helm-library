@@ -91,12 +91,13 @@ serviceAccount:
   annotations: {}
   automount: true
 
-# (Cluster)Role + (Cluster)RoleBinding bound to the chart's ServiceAccount.
+# (Cluster)Role + (Cluster)RoleBinding bound to the chart's ServiceAccount, or to `subjects`.
 # clusterWide: true renders ClusterRole/ClusterRoleBinding instead of Role/RoleBinding.
 rbac:
   create: false
   clusterWide: false
   name: ""          # defaults to the chart fullname
+  subjects: []      # a user or group instead of the ServiceAccount
   rules: []
   # rules:
   #   - apiGroups: [""]

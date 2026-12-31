@@ -15,6 +15,7 @@
       clusterWide: false    # true -> ClusterRole + ClusterRoleBinding
       name: ""              # defaults to common.fullname
       rules: []             # standard rbac rules
+      subjects: []          # who gets it, instead of the ServiceAccount: a user or group
 */ -}}
 {{- define "common.rbac" -}}
 {{- $root := .Root }}
@@ -49,8 +50,12 @@ roleRef:
   kind: {{ if $rbac.clusterWide }}ClusterRole{{ else }}Role{{ end }}
   name: {{ $name }}
 subjects:
+{{- if $rbac.subjects }}
+{{ toYaml $rbac.subjects | indent 2 }}
+{{- else }}
   - kind: ServiceAccount
     name: {{ .ServiceAccountName | default (include "common.serviceAccountName" $root) }}
     namespace: {{ $namespace }}
+{{- end }}
 {{- end }}
 {{- end }}
