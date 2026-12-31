@@ -2,6 +2,16 @@ apiVersion: v1
 entries:
   common:
   - apiVersion: v2
+    created: "2026-12-31T23:58:16.464394083Z"
+    description: Library chart providing reusable PV/PVC templates with NFS support
+      and nodeSelector configuration
+    digest: 4ccaa240153619e08c05f52f4b21e294ee6bf7a9af37dee8d470c6499f84c38b
+    name: common
+    type: library
+    urls:
+    - common-0.25.0.tgz
+    version: 0.25.0
+  - apiVersion: v2
     created: "2026-12-29T09:08:50.68747341Z"
     description: Library chart providing reusable PV/PVC templates with NFS support
       and nodeSelector configuration
@@ -558,4 +568,4 @@ entries:
     urls:
     - servarr-0.1.0.tgz
     version: 0.1.0
-generated: "2026-12-29T09:08:50.687769579Z"
+generated: "2026-12-31T23:58:16.46456692Z"
