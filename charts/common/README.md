@@ -1012,6 +1012,18 @@ rbac:
       verbs: [get, list]
 ```
 
+`subjects` (since 0.25.0) binds the role to a person or a group instead of a ServiceAccount:
+
+```yaml
+rbac:
+  create: true
+  subjects:
+    - kind: Group
+      apiGroup: rbac.authorization.k8s.io
+      name: developers
+  rules: []
+```
+
 ---
 
 ## Multi-component apps

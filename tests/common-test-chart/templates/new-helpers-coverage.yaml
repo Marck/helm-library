@@ -528,3 +528,11 @@
 ---
 {{ include "common.deployment" (dict "Root" . "Component" "sealed-pull-only"
      "Config" (dict "image" $img)) }}
+---
+{{- /* common 0.25.0: a role for a group instead of a ServiceAccount. */}}
+{{ include "common.rbac" (dict "Root" .
+     "Config" (dict "rbac" (dict
+        "create" true
+        "name" "group-role"
+        "subjects" (list (dict "kind" "Group" "apiGroup" "rbac.authorization.k8s.io" "name" "developers"))
+        "rules" (list (dict "apiGroups" (list "") "resources" (list "pods") "verbs" (list "get")))))) }}
